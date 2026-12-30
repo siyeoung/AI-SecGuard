@@ -1,0 +1,5 @@
+*
+!Dockerfile.collector
+!secguard/
+secguard/**
+!secguard/collector.py

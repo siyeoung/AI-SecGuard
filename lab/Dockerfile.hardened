@@ -1,0 +1,15 @@
+FROM secguard-collector-ssh:latest
+
+USER root
+
+RUN (printf '%s\n' \
+    'PermitRootLogin no' \
+    'PasswordAuthentication no' \
+    'MaxAuthTries 4'; \
+    cat /etc/ssh/sshd_config) > /tmp/sshd_config \
+    && install -o root -g root -m 0644 \
+    /tmp/sshd_config /etc/ssh/sshd_config \
+    && rm /tmp/sshd_config
+
+RUN mkdir -p /run/sshd \
+    && /usr/sbin/sshd -t

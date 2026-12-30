@@ -1,0 +1,30 @@
+# Isolated SSH configuration assessment lab.
+# Do not expose this container as a real SSH server.
+
+FROM secguard-collector:latest
+
+USER root
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssh-server \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN sed -Ei '/^[[:space:]]*PASS_(MAX_DAYS|WARN_AGE)[[:space:]]+/d' \
+    /etc/login.defs \
+    && printf '%s\n' \
+    'PASS_MAX_DAYS 90' \
+    'PASS_WARN_AGE 7' >> /etc/login.defs
+
+RUN (printf '%s\n' \
+    'PermitRootLogin prohibit-password' \
+    'PasswordAuthentication yes' \
+    'PermitEmptyPasswords no' \
+    'MaxAuthTries 6'; \
+    cat /etc/ssh/sshd_config) > /tmp/sshd_config \
+    && install -o root -g root -m 0644 \
+    /tmp/sshd_config /etc/ssh/sshd_config \
+    && rm /tmp/sshd_config
+
+RUN mkdir -p /run/sshd \
+    && ssh-keygen -A \
+    && /usr/sbin/sshd -t
